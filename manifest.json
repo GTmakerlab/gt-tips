@@ -1,0 +1,19 @@
+{
+  "name": "GT 小灯泡 · 工作室提示盒",
+  "short_name": "GT小灯泡",
+  "description": "GT Maker Lab 专属轻量提示与话术库：有新提示亮灯泡，旧提示自动归类永久保存。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
