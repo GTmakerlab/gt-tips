@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GT小灯泡" />
+  <title>GT 小灯泡 · 工作室提示盒</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="icon" id="dynamicFavicon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-elev: #19243d;
+      --border: #253252;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --gold: #fbbf24;
+      --gold-soft: #fde68a;
+      --gold-dim: rgba(251, 191, 36, 0.14);
+      --gold-border: rgba(251, 191, 36, 0.45);
+      --ok: #34d399;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      padding-bottom: 48px;
+    }
+
+    .app {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px 14px 24px;
+    }
+
+    /* Header & Lightbulb */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #131d34 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .header.is-lit {
+      border-color: var(--gold-border);
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.14), inset 0 0 40px rgba(251, 191, 36, 0.05);
+    }
+
+    .bulb-wrap {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid var(--border);
+      transition: all 0.35s ease;
+    }
+
+    .header.is-lit .bulb-wrap {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.45);
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.35);
+      animation: bulbPulse 2.6s ease-in-out infinite;
+    }
+
+    @keyframes bulbPulse {
+      0%, 100% {
+        box-shadow: 0 0 18px rgba(251, 191, 36, 0.28);
+      }
+      50% {
+        box-shadow: 0 0 32px rgba(251, 191, 36, 0.55);
+      }
+    }
+
+    .bulb-svg {
+      width: 40px;
+      height: 40px;
+      transition: filter 0.3s ease;
+    }
+
+    .bulb-glass {
+      fill: #334155;
+      stroke: #64748b;
+      stroke-width: 2;
+      transition: fill 0.3s ease, stroke 0.3s ease;
+    }
+
+    .bulb-filament {
+      stroke: #475569;
+      stroke-width: 2.5;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.3s ease;
+    }
+
+    .bulb-rays {
+      opacity: 0;
+      stroke: var(--gold-soft);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      transition: opacity 0.3s ease;
+    }
+
+    .header.is-lit .bulb-glass {
+      fill: var(--gold);
+      stroke: var(--gold-soft);
+    }
+
+    .header.is-lit .bulb-filament {
+      stroke: #92400e;
+    }
+
+    .header.is-lit .bulb-rays {
+      opacity: 1;
+    }
+
+    .unread-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--bg);
+      box-shadow: 0 2px 8px rgba(239, 68, 68, 0.5);
+    }
+
+    .unread-badge.hidden {
+      display: none;
+    }
+
+    .header-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-text {
+      font-size: 13px;
+      margin-top: 4px;
+      color: var(--text-muted);
+    }
+
+    .header.is-lit .status-text {
+      color: var(--gold-soft);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-elev);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:hover {
+      border-color: #3b4f7c;
+      background: #223052;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-gold {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.5);
+      color: var(--gold-soft);
+    }
+
+    .btn-gold:hover {
+      background: rgba(251, 191, 36, 0.26);
+      border-color: var(--gold);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+      padding: 5px 8px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--text);
+      border-color: transparent;
+    }
+
+    .btn-copy.copied {
+      background: rgba(52, 211, 153, 0.18);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: var(--ok);
+    }
+
+    /* Section Headings */
+    .section {
+      margin-top: 20px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title.gold {
+      color: var(--gold);
+    }
+
+    /* Search & Filter Pills */
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--text-muted);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 36px 10px 36px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.14);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px 6px;
+      display: none;
+    }
+
+    .search-clear.visible {
+      display: block;
+    }
+
+    .pills {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pill .count {
+      font-size: 11px;
+      opacity: 0.75;
+      font-weight: 500;
+    }
+
+    .pill:hover {
+      border-color: #3b4f7c;
+      color: var(--text);
+    }
+
+    .pill.active {
+      background: var(--gold);
+      color: #0f172a;
+      border-color: var(--gold);
+    }
+
+    .pill.active .count {
+      opacity: 0.8;
+      font-weight: 700;
+    }
+
+    /* Cards */
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .card.unread {
+      background: linear-gradient(180deg, rgba(251, 191, 36, 0.08) 0%, var(--surface) 45%);
+      border-color: var(--gold-border);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meta-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tip-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: rgba(148, 163, 184, 0.1);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .card.unread .tip-id {
+      color: var(--gold-soft);
+      background: rgba(251, 191, 36, 0.16);
+    }
+
+    .cat-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(96, 165, 250, 0.14);
+      color: #93c5fd;
+      border: 1px solid rgba(96, 165, 250, 0.28);
+    }
+
+    .cat-badge[data-cat="打印登记"] { background: rgba(52, 211, 153, 0.13); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.28); }
+    .cat-badge[data-cat="切片与命名"] { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.3); }
+    .cat-badge[data-cat="建模与公差"] { background: rgba(56, 189, 248, 0.13); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.28); }
+    .cat-badge[data-cat="采购与财务"] { background: rgba(251, 191, 36, 0.13); color: #fde68a; border-color: rgba(251, 191, 36, 0.3); }
+    .cat-badge[data-cat="机台维保"] { background: rgba(248, 113, 113, 0.13); color: #fca5a5; border-color: rgba(248, 113, 113, 0.28); }
+    .cat-badge[data-cat="电商与内容"] { background: rgba(244, 114, 182, 0.13); color: #f9a8d4; border-color: rgba(244, 114, 182, 0.28); }
+
+    .tip-date {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .card-body {
+      font-size: 13.5px;
+      line-height: 1.62;
+      color: #cbd5e1;
+      white-space: pre-line;
+    }
+
+    .template-box {
+      margin-top: 11px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0b1222;
+      border: 1px dashed #33456b;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .template-text {
+      flex: 1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--gold-soft);
+      word-break: break-word;
+    }
+
+    .card-footer {
+      margin-top: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tags {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .footer-note {
+      margin-top: 26px;
+      text-align: center;
+      font-size: 11.5px;
+      color: #64748b;
+      line-height: 1.6;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 520px) {
+      .header {
+        padding: 13px;
+        flex-wrap: wrap;
+      }
+      .header-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+      .template-box {
+        flex-direction: column;
+      }
+      .template-box .btn {
+        align-self: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header" id="appHeader">
+      <div class="bulb-wrap" aria-hidden="true">
+        <svg class="bulb-svg" viewBox="0 0 64 64">
+          <g class="bulb-rays">
+            <line x1="32" y1="3" x2="32" y2="9"/>
+            <line x1="11" y1="12" x2="15" y2="16"/>
+            <line x1="53" y1="12" x2="49" y2="16"/>
+            <line x1="4" y1="31" x2="10" y2="31"/>
+            <line x1="60" y1="31" x2="54" y2="31"/>
+          </g>
+          <path class="bulb-glass" d="M32 13c-9.94 0-18 8.06-18 18 0 6.4 3.34 12.02 8.38 15.21 1.51.96 2.42 2.61 2.42 4.4V51a2.5 2.5 0 0 0 2.5 2.5h9.4A2.5 2.5 0 0 0 39.2 51v-.39c0-1.79.91-3.44 2.42-4.4C46.66 43.02 50 37.4 50 31c0-9.94-8.06-18-18-18z"/>
+          <path class="bulb-filament" d="M27.5 47V37.5L24 33m12.5 14V37.5L40 33"/>
+          <rect x="24.5" y="55" width="15" height="3.8" rx="1.9" fill="#94a3b8"/>
+          <rect x="27" y="60" width="10" height="3.2" rx="1.6" fill="#64748b"/>
+        </svg>
+        <span class="unread-badge hidden" id="unreadBadge">0</span>
+      </div>
+      <div class="header-meta">
+        <div class="header-title">GT 小灯泡 · 工作室提示盒</div>
+        <div class="status-text" id="statusText">正在加载提示…</div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-gold hidden" id="markAllBtn" type="button" style="display:none;">全部标为已阅</button>
+      </div>
+    </header>
+
+    <section class="section" id="unreadSection" style="display:none;">
+      <div class="section-head">
+        <div class="section-title gold">💡 新提示 · 亮灯中</div>
+      </div>
+      <div class="cards" id="unreadList"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">📚 永久提示库 · 自动归类</div>
+        <div class="tip-date" id="totalCountText"></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" id="searchInput" type="search" placeholder="搜索关键词（如：P046、3mf、TNG、借机、公差）…" />
+          <button class="search-clear" id="searchClear" type="button" aria-label="清空搜索">×</button>
+        </div>
+        <div class="pills" id="categoryPills"></div>
+      </div>
+
+      <div class="cards" id="archiveList"></div>
+    </section>
+
+    <footer class="footer-note">
+      提示永不删除 · 在对话框对 PM 说「存进灯泡」即可自动新增并点亮<br />
+      GT Maker Lab 工作室 · 本地离线可用 · 支持安装到手机桌面
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./tips-data.js" charset="UTF-8"></script>
+  <script>
+    (function () {
+      const STORAGE_KEY = "gt_maker_lab_tips_read_v1";
+      const ALL_CATEGORY = "全部";
+      const CATEGORY_ORDER = [
+        "打印登记",
+        "切片与命名",
+        "建模与公差",
+        "采购与财务",
+        "机台维保",
+        "电商与内容"
+      ];
+
+      // 内置兜底数据：即使预览器屏蔽外部 JS 文件也能 100% 正常显示内容
+      const FALLBACK_TIPS = [
+        {
+          id: "TIP-006",
+          date: "2027-01-02",
+          category: "电商与内容",
+          title: "15 分钟 3 镜头极简实拍清单（Shopee / FB / YouTube）",
+          content: "上架新品不用写长脚本，手机竖屏原相机拍 3 段 3–5 秒短视频就够用：\n1. 前 3 秒钩子：装上去/推开滑盖咔哒锁紧的瞬间\n2. 巧思特写：无胶水插片、免支撑顺滑表面、防掉轨细节\n3. 尺寸参照：放一把尺或装入标准 4L 米桶支架，防买错退货",
+          template: "给 W004 出 15 分钟 3 镜头实拍卡 + Shopee 中英巫三语上架文案包",
+          tags: ["Shopee", "短视频", "3镜头", "上架"],
+          defaultRead: false
+        },
+        {
+          id: "TIP-005",
+          date: "2027-01-02",
+          category: "打印登记",
+          title: "打完一盘怎么最快记 P046+？",
+          content: "直接发一张 Bambu Studio 切片截图，或者照下面话术改几个数字发给 PM 即可。品控部会自动整理 5 行【生产打印字卡】，你回一句“确认”，PM 就一次性同步记录并扣减 FIL 耗材克重与 AC 配件库存。",
+          template: "借机用 FIL-013 打了 W004-V4.1_Coupon_PETG_1set_020std.3mf，5.66g 13分钟，1良品 0废品，滑盖顺滑、卡扣略紧",
+          tags: ["P046", "汇报话术", "扣料"],
+          defaultRead: false
+        },
+        {
+          id: "TIP-004",
+          date: "2027-01-02",
+          category: "切片与命名",
+          title: "切片 .3mf 目录隔离与命名公式",
+          content: "exports/ 文件夹只留研发纯几何母版（防误切）；Bambu Studio 配好材质与排盘的切片盘统一放进 slices/，旧版移入 _archive/。\n\n命名公式：<版本>_<用途>_<材质>_<数量>_<层高工艺>.3mf\n• 用途：Coupon（小样）/ Proto（整件试打）/ Prod（量产满盘）\n• 工艺：020std / 016opt / 012fine / 028draft\n• 特例后缀：默认 0.4mm 喷嘴与自有 A2L 省略，特例才加 _06n / _LOAN",
+          template: "W004-V4.1_Prod_PETG_12sets_020std.3mf",
+          tags: ["3mf", "slices", "命名规范"],
+          defaultRead: false
+        },
+        {
+          id: "TIP-003",
+          date: "2026-12-29",
+          category: "机台维保",
+          title: "代理商借机 LOAN-01 打印防坑提醒",
+          content: "1. 借机 Y 轴尺寸偏小约 0.2–0.45%（M006），仅用于结构与手感粗测，不作长期公差基准；自有 A2L 取回后务必重测 K 值与收缩率。\n2. 开打前顺手瞄一眼喷嘴尖端有没有结焦残料。\n3. 借机原硅胶套底部有破损缺口（M007 已拍照报备），归还时记得核对。",
+          template: "",
+          tags: ["LOAN-01", "借机", "Y轴", "M006", "M007"],
+          defaultRead: true
+        },
+        {
+          id: "TIP-002",
+          date: "2026-12-29",
+          category: "采购与财务",
+          title: "拼多多 / 淘宝采购记账最省力发法",
+          content: "买完耗材或配件，直接把「订单商品明细截图 + TNG eWallet 实付 RM 扣款截图」两张图一起丢给 PM。严禁按估算汇率用人民币反推；合并付款或含私人物品时财务部会按人民币原价占比精准分摊，私人物品剔除不入账。",
+          template: "刚买了这单，已付 TNG 实付 RM __，请财务部归档并出记账字卡",
+          tags: ["TNG", "拼多多", "报税", "RM"],
+          defaultRead: true
+        },
+        {
+          id: "TIP-001",
+          date: "2026-12-28",
+          category: "建模与公差",
+          title: "先切 10–20 分钟 1:1 局部小样再打整件",
+          content: "凡涉及卡扣、燕尾滑盖、螺纹或磁铁孔，绝不直接打整件。小样必须与整件 1:1 共用真实空腔侧壁、承托台阶、防象脚倒角与卡舌截面，严禁用实心简化块测试，避免出现掩盖缺陷的“假阳性”。",
+          template: "",
+          tags: ["公差", "小样", "FDM", "防象脚"],
+          defaultRead: true
+        }
+      ];
+
+      const baseTips = (Array.isArray(window.GT_TIPS_DATA) && window.GT_TIPS_DATA.length > 0)
+        ? window.GT_TIPS_DATA
+        : FALLBACK_TIPS;
+      const tips = baseTips;
+      let readOverrides = loadOverrides();
+      let activeCategory = ALL_CATEGORY;
+      let searchQuery = "";
+      let toastTimer = null;
+
+      const els = {
+        header: document.getElementById("appHeader"),
+        badge: document.getElementById("unreadBadge"),
+        statusText: document.getElementById("statusText"),
+        markAllBtn: document.getElementById("markAllBtn"),
+        unreadSection: document.getElementById("unreadSection"),
+        unreadList: document.getElementById("unreadList"),
+        archiveList: document.getElementById("archiveList"),
+        pills: document.getElementById("categoryPills"),
+        searchInput: document.getElementById("searchInput"),
+        searchClear: document.getElementById("searchClear"),
+        totalCountText: document.getElementById("totalCountText"),
+        favicon: document.getElementById("dynamicFavicon"),
+        toast: document.getElementById("toast")
+      };
+
+      function loadOverrides() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveOverrides() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(readOverrides));
+        } catch (e) {
+          // Ignore storage quota / privacy mode errors
+        }
+      }
+
+      function isRead(tip) {
+        if (Object.prototype.hasOwnProperty.call(readOverrides, tip.id)) {
+          return !!readOverrides[tip.id];
+        }
+        return !!tip.defaultRead;
+      }
+
+      function setRead(tipId, read) {
+        readOverrides[tipId] = !!read;
+        saveOverrides();
+        render();
+        showToast(read ? "已归档到永久提示库" : "已重新点亮灯泡");
+      }
+
+      function markAllRead() {
+        tips.forEach((tip) => {
+          readOverrides[tip.id] = true;
+        });
+        saveOverrides();
+        render();
+        showToast("已全部标为已阅，旧提示均保留在库中");
+      }
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove("show");
+        }, 1800);
+      }
+
+      function copyText(text, btn) {
+        function done() {
+          const oldLabel = btn.textContent;
+          btn.textContent = "已复制";
+          btn.classList.add("copied");
+          showToast("话术已复制，直接贴回对话框即可");
+          setTimeout(() => {
+            btn.textContent = oldLabel;
+            btn.classList.remove("copied");
+          }, 1500);
+        }
+
+        function fallbackCopy() {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+            done();
+          } catch (e) {
+            showToast("复制失败，请长按手动复制");
+          }
+          document.body.removeChild(ta);
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      function updateFavicon(lit) {
+        const svg = lit
+          ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f172a"/><circle cx="32" cy="27" r="20" fill="#fbbf24" fill-opacity="0.28"/><path d="M32 10c-9.4 0-17 7.6-17 17 0 6 3.1 11.3 7.9 14.3 1.4.9 2.3 2.5 2.3 4.2V47h13.6v-1.5c0-1.7.9-3.3 2.3-4.2 4.8-3 7.9-8.3 7.9-14.3 0-9.4-7.6-17-17-17z" fill="#fbbf24"/><rect x="25" y="50" width="14" height="4" rx="2" fill="#94a3b8"/></svg>'
+          : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f172a"/><path d="M32 10c-9.4 0-17 7.6-17 17 0 6 3.1 11.3 7.9 14.3 1.4.9 2.3 2.5 2.3 4.2V47h13.6v-1.5c0-1.7.9-3.3 2.3-4.2 4.8-3 7.9-8.3 7.9-14.3 0-9.4-7.6-17-17-17z" fill="#334155" stroke="#64748b" stroke-width="2"/><rect x="25" y="50" width="14" height="4" rx="2" fill="#475569"/></svg>';
+        els.favicon.href = "data:image/svg+xml," + encodeURIComponent(svg);
+      }
+
+      function createCard(tip, isUnreadMode) {
+        const card = document.createElement("article");
+        card.className = "card" + (isUnreadMode ? " unread" : "");
+
+        const top = document.createElement("div");
+        top.className = "card-top";
+
+        const meta = document.createElement("div");
+        meta.className = "meta-group";
+
+        const idSpan = document.createElement("span");
+        idSpan.className = "tip-id";
+        idSpan.textContent = tip.id;
+
+        const catSpan = document.createElement("span");
+        catSpan.className = "cat-badge";
+        catSpan.dataset.cat = tip.category;
+        catSpan.textContent = tip.category;
+
+        meta.appendChild(idSpan);
+        meta.appendChild(catSpan);
+
+        const dateSpan = document.createElement("span");
+        dateSpan.className = "tip-date";
+        dateSpan.textContent = tip.date;
+
+        top.appendChild(meta);
+        top.appendChild(dateSpan);
+
+        const title = document.createElement("div");
+        title.className = "card-title";
+        title.textContent = tip.title;
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+        body.textContent = tip.content;
+
+        card.appendChild(top);
+        card.appendChild(title);
+        card.appendChild(body);
+
+        if (tip.template) {
+          const tplBox = document.createElement("div");
+          tplBox.className = "template-box";
+
+          const tplText = document.createElement("div");
+          tplText.className = "template-text";
+          tplText.textContent = tip.template;
+
+          const copyBtn = document.createElement("button");
+          copyBtn.className = "btn btn-copy";
+          copyBtn.type = "button";
+          copyBtn.textContent = "复制话术";
+          copyBtn.addEventListener("click", () => copyText(tip.template, copyBtn));
+
+          tplBox.appendChild(tplText);
+          tplBox.appendChild(copyBtn);
+          card.appendChild(tplBox);
+        }
+
+        const footer = document.createElement("div");
+        footer.className = "card-footer";
+
+        const tagsDiv = document.createElement("div");
+        tagsDiv.className = "tags";
+        (tip.tags || []).forEach((t) => {
+          const tagSpan = document.createElement("span");
+          tagSpan.className = "tag";
+          tagSpan.textContent = "#" + t;
+          tagsDiv.appendChild(tagSpan);
+        });
+
+        const actionBtn = document.createElement("button");
+        actionBtn.type = "button";
+        if (isUnreadMode) {
+          actionBtn.className = "btn btn-gold";
+          actionBtn.textContent = "知道了（归档）";
+          actionBtn.addEventListener("click", () => setRead(tip.id, true));
+        } else if (isRead(tip)) {
+          actionBtn.className = "btn btn-ghost";
+          actionBtn.textContent = "重新点亮";
+          actionBtn.addEventListener("click", () => setRead(tip.id, false));
+        } else {
+          actionBtn.className = "btn btn-gold";
+          actionBtn.textContent = "知道了（归档）";
+          actionBtn.addEventListener("click", () => setRead(tip.id, true));
+        }
+
+        footer.appendChild(tagsDiv);
+        footer.appendChild(actionBtn);
+        card.appendChild(footer);
+
+        return card;
+      }
+
+      function matchesSearch(tip, q) {
+        if (!q) return true;
+        const haystack = [
+          tip.id,
+          tip.category,
+          tip.title,
+          tip.content,
+          tip.template || "",
+          (tip.tags || []).join(" ")
+        ].join(" ").toLowerCase();
+        return haystack.includes(q);
+      }
+
+      function getCategories() {
+        const present = new Map();
+        tips.forEach((tip) => {
+          present.set(tip.category, (present.get(tip.category) || 0) + 1);
+        });
+        const ordered = [];
+        CATEGORY_ORDER.forEach((c) => {
+          if (present.has(c)) {
+            ordered.push([c, present.get(c)]);
+            present.delete(c);
+          }
+        });
+        present.forEach((count, c) => ordered.push([c, count]));
+        return ordered;
+      }
+
+      function renderPills() {
+        els.pills.innerHTML = "";
+        const items = [[ALL_CATEGORY, tips.length]].concat(getCategories());
+        items.forEach(([cat, count]) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pill" + (activeCategory === cat ? " active" : "");
+          btn.innerHTML = "";
+          const label = document.createElement("span");
+          label.textContent = cat;
+          const cnt = document.createElement("span");
+          cnt.className = "count";
+          cnt.textContent = count;
+          btn.appendChild(label);
+          btn.appendChild(cnt);
+          btn.addEventListener("click", () => {
+            activeCategory = cat;
+            render();
+          });
+          els.pills.appendChild(btn);
+        });
+      }
+
+      function render() {
+        const unreadTips = tips.filter((t) => !isRead(t));
+        const unreadCount = unreadTips.length;
+
+        // Header bulb state
+        els.header.classList.toggle("is-lit", unreadCount > 0);
+        if (unreadCount > 0) {
+          els.badge.textContent = unreadCount;
+          els.badge.classList.remove("hidden");
+          els.statusText.textContent = "有 " + unreadCount + " 条新提示亮灯中，点「知道了」自动归档";
+          els.markAllBtn.style.display = "inline-flex";
+          document.title = "(" + unreadCount + ") 💡 GT 小灯泡";
+        } else {
+          els.badge.classList.add("hidden");
+          els.statusText.textContent = "暂无未读新提示 · 全部 " + tips.length + " 条已归类备查";
+          els.markAllBtn.style.display = "none";
+          document.title = "GT 小灯泡 · 工作室提示盒";
+        }
+        updateFavicon(unreadCount > 0);
+
+        // Unread spotlight section
+        if (unreadCount > 0) {
+          els.unreadSection.style.display = "block";
+          els.unreadList.innerHTML = "";
+          unreadTips.forEach((tip) => {
+            els.unreadList.appendChild(createCard(tip, true));
+          });
+        } else {
+          els.unreadSection.style.display = "none";
+        }
+
+        // Archive section
+        renderPills();
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = tips.filter((tip) => {
+          const catOk = activeCategory === ALL_CATEGORY || tip.category === activeCategory;
+          return catOk && matchesSearch(tip, q);
+        });
+
+        els.totalCountText.textContent = "共 " + filtered.length + " / " + tips.length + " 条";
+        els.archiveList.innerHTML = "";
+        if (filtered.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "没有找到匹配的提示，换个关键词试试？";
+          els.archiveList.appendChild(empty);
+        } else {
+          filtered.forEach((tip) => {
+            els.archiveList.appendChild(createCard(tip, false));
+          });
+        }
+      }
+
+      els.markAllBtn.addEventListener("click", markAllRead);
+      els.searchInput.addEventListener("input", () => {
+        searchQuery = els.searchInput.value;
+        els.searchClear.classList.toggle("visible", searchQuery.length > 0);
+        render();
+      });
+      els.searchClear.addEventListener("click", () => {
+        searchQuery = "";
+        els.searchInput.value = "";
+        els.searchClear.classList.remove("visible");
+        els.searchInput.focus();
+        render();
+      });
+
+      // Only register Service Worker on http/https (avoids file:// console errors)
+      if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+
+      try {
+        render();
+      } catch (err) {
+        if (els.statusText) {
+          els.statusText.textContent = "加载异常：" + (err && err.message ? err.message : String(err));
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
